@@ -11,6 +11,7 @@ import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -75,14 +76,11 @@ public class GuiManager implements Listener {
         if (s == null) return "";
         String result = s;
 
-        // Convert MiniMessage named tags (e.g., <yellow>SOG</yellow>)
         for (Map.Entry<String, String> entry : MINI_TAGS.entrySet()) {
             result = result.replaceAll("(?i)" + Pattern.quote(entry.getKey()), entry.getValue());
         }
-        // Remove closing tags like </yellow>, </red>, etc. and reset color
         result = result.replaceAll("(?i)</[a-z_#0-9]+>", "&r");
 
-        // Convert MiniMessage hex tags like <#FFAA00>
         Matcher matcher = HEX_TAG_PATTERN.matcher(result);
         StringBuffer sb = new StringBuffer();
         while (matcher.find()) {
@@ -100,13 +98,9 @@ public class GuiManager implements Listener {
 
     private void playSound(Player p, String key) {
         try {
-            Sound sound = Sound.valueOf(plugin.getConfig().getString("sounds." + key, "UI_BUTTON_CLICK"));
+            Sound sound = Sound.valueOf(plugin.getConfigManager().getMainConfig().getString("sounds." + key, "UI_BUTTON_CLICK"));
             p.playSound(p.getLocation(), sound, 0.7f, 1.0f);
         } catch (Exception ignored) {}
-    }
-
-    private ItemStack createItem(Material mat, String name, List<String> lore) {
-        return createItem(mat, name, lore, false);
     }
 
     private ItemStack createItem(Material mat, String name, List<String> lore, boolean enchanted) {
@@ -114,7 +108,7 @@ public class GuiManager implements Listener {
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
             meta.setDisplayName(color(name));
-            if (lore != null) {
+            if (lore != null && !lore.isEmpty()) {
                 List<String> colored = new ArrayList<>();
                 for (String line : lore) colored.add(color(line));
                 meta.setLore(colored);
@@ -128,10 +122,53 @@ public class GuiManager implements Listener {
         return item;
     }
 
-    private void fillBorder(Inventory inv) {
-        if (!plugin.getConfig().getBoolean("gui.border.enabled", true)) return;
-        Material mat = Material.matchMaterial(plugin.getConfig().getString("gui.border.material", "GRAY_STAINED_GLASS_PANE"));
-        ItemStack pane = createItem(mat, plugin.getConfig().getString("gui.border.name", " "), null);
+    private ItemStack buildConfiguredItem(ConfigurationSection sec, Map<String, String> placeholders) {
+        if (sec == null) return new ItemStack(Material.STONE);
+        Material mat = Material.matchMaterial(sec.getString("material", "STONE"));
+        String name = applyPlaceholders(sec.getString("name", ""), placeholders);
+        boolean enchanted = sec.getBoolean("enchanted", false);
+        List<String> lore = new ArrayList<>();
+        for (String line : sec.getStringList("lore")) {
+            lore.add(applyPlaceholders(line, placeholders));
+        }
+        return createItem(mat, name, lore, enchanted);
+    }
+
+    private String applyPlaceholders(String text, Map<String, String> placeholders) {
+        if (text == null) return "";
+        if (placeholders == null) return text;
+        String result = text;
+        for (Map.Entry<String, String> entry : placeholders.entrySet()) {
+            result = result.replace(entry.getKey(), entry.getValue() == null ? "" : entry.getValue());
+        }
+        return result;
+    }
+
+    private Map<String, String> getTeamPlaceholders(Player player, Team team) {
+        Map<String, String> map = new HashMap<>();
+        Economy econ = plugin.getEconomy();
+        String playerBal = econ != null ? MoneyFormatter.formatShort(econ.getBalance(player)) : "N/A";
+        map.put("%player_balance%", playerBal);
+        if (team != null) {
+            map.put("%team_name%", team.getName());
+            map.put("%team_tag%", team.getTag());
+            map.put("%team_description%", team.getDescription());
+            map.put("%team_online%", String.valueOf(team.getOnlineMembers().size()));
+            map.put("%team_members%", String.valueOf(team.getMembers().size()));
+            map.put("%team_score%", String.valueOf(team.getScore()));
+            map.put("%team_balance%", MoneyFormatter.formatShort(team.getMoney()));
+            map.put("%team_pvp%", team.isPvp() ? "&aON" : "&cOFF");
+            map.put("%team_open%", team.isOpen() ? "&aOPEN" : "&cINVITE ONLY");
+        }
+        return map;
+    }
+
+    private void fillBorder(Inventory inv, FileConfiguration cfg) {
+        if (!cfg.getBoolean("border.enabled", true)) return;
+        Material mat = Material.matchMaterial(cfg.getString("border.material", "GRAY_STAINED_GLASS_PANE"));
+        String name = cfg.getString("border.name", " ");
+        boolean enchanted = cfg.getBoolean("border.enchanted", false);
+        ItemStack pane = createItem(mat, name, null, enchanted);
         int size = inv.getSize();
         int rows = size / 9;
         for (int i = 0; i < size; i++) {
@@ -143,6 +180,11 @@ public class GuiManager implements Listener {
         }
     }
 
+    private int validSize(int size, int fallback) {
+        if (size >= 9 && size <= 54 && size % 9 == 0) return size;
+        return fallback;
+    }
+
     public void openSmartMenu(Player player) {
         Team team = Team.getTeam(player);
         if (team == null) {
@@ -152,176 +194,192 @@ public class GuiManager implements Listener {
         }
     }
 
-    // ==================== NO-TEAM MENU (27-SLOT) ====================
+    // ==================== 1. NO-TEAM MENU ====================
     public void openNoTeamMenu(Player player) {
-        Inventory inv = Bukkit.createInventory(null, 27, color(plugin.getConfig().getString("gui.no-team-title", "&8Create or Join a Team")));
-        fillBorder(inv);
+        FileConfiguration cfg = plugin.getConfigManager().getMenu("no_team_menu");
+        Inventory inv = Bukkit.createInventory(null, validSize(cfg.getInt("size", 27), 27), color(cfg.getString("title", "&8Create or Join a Team")));
+        fillBorder(inv, cfg);
 
-        inv.setItem(11, createItem(Material.ANVIL, "&a&lCreate Team", Arrays.asList("&7Click to create a new team", "&7using Virtual Anvil.")));
-        inv.setItem(13, createItem(Material.PAPER, "&e&lView Invites", Arrays.asList("&7View your pending team invites.")));
-        inv.setItem(15, createItem(Material.GOLDEN_HELMET, "&6&lTop Teams", Arrays.asList("&7View the server's top teams.")));
-        inv.setItem(22, createItem(Material.BARRIER, "&c&lClose GUI", Collections.singletonList("&7Click to close.")));
-
-        player.openInventory(inv);
-    }
-
-    // ==================== MAIN MENU (54-SLOT) ====================
-    public void openMainMenu(Player player, Team team) {
-        Inventory inv = Bukkit.createInventory(null, 54, color(plugin.getConfig().getString("gui.main-title", "&8Team Management")));
-        fillBorder(inv);
-
-        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("gui.main-items");
-        if (sec != null) {
-            for (String key : sec.getKeys(false)) {
-                ConfigurationSection itemSec = sec.getConfigurationSection(key);
-                if (itemSec == null) continue;
-                int slot = itemSec.getInt("slot");
-                Material mat = Material.matchMaterial(itemSec.getString("material", "STONE"));
-                String name = itemSec.getString("name", key);
-                List<String> lore = new ArrayList<>();
-                for (String line : itemSec.getStringList("lore")) {
-                    lore.add(line
-                            .replace("%team_name%", team.getName())
-                            .replace("%team_tag%", team.getTag())
-                            .replace("%team_online%", String.valueOf(team.getOnlineMembers().size()))
-                            .replace("%team_members%", String.valueOf(team.getMembers().size()))
-                            .replace("%team_score%", String.valueOf(team.getScore()))
-                            .replace("%team_balance%", MoneyFormatter.formatShort(team.getMoney()))
-                    );
+        ConfigurationSection items = cfg.getConfigurationSection("items");
+        if (items != null) {
+            for (String key : items.getKeys(false)) {
+                ConfigurationSection sec = items.getConfigurationSection(key);
+                if (sec == null) continue;
+                int slot = sec.getInt("slot", -1);
+                if (slot >= 0 && slot < inv.getSize()) {
+                    inv.setItem(slot, buildConfiguredItem(sec, null));
                 }
-                inv.setItem(slot, createItem(mat, name, lore));
             }
         }
         player.openInventory(inv);
     }
 
-    // ==================== TEAM OPTIONS MENU (54-SLOT) ====================
-    public void openOptionsMenu(Player player, Team team) {
-        Inventory inv = Bukkit.createInventory(null, 54, color(plugin.getConfig().getString("gui.options-title", "&8Team Options")));
-        fillBorder(inv);
+    // ==================== 2. MAIN MENU ====================
+    public void openMainMenu(Player player, Team team) {
+        FileConfiguration cfg = plugin.getConfigManager().getMenu("main_menu");
+        Inventory inv = Bukkit.createInventory(null, validSize(cfg.getInt("size", 54), 54), color(cfg.getString("title", "&8Team Management")));
+        fillBorder(inv, cfg);
 
-        inv.setItem(11, createItem(Material.WHITE_WOOL, "&b&lTeam Color", Arrays.asList("&7Pick your team's display color.", "", "&eClick to choose!")));
-        inv.setItem(12, createItem(Material.NAME_TAG, "&e&lRename Team", Arrays.asList("&7Current: &f" + team.getName(), "", "&eClick to rename!")));
-        inv.setItem(13, createItem(Material.OAK_SIGN, "&6&lTeam Tag / Show Name", Arrays.asList("&7Current: &f" + team.getTag(), "", "&eClick to change!")));
-        inv.setItem(14, createItem(Material.WRITABLE_BOOK, "&a&lTeam Description", Arrays.asList("&7Current: &f" + team.getDescription(), "", "&eClick to edit!")));
-        inv.setItem(15, createItem(Material.DIAMOND_SWORD, "&c&lTeam PvP: " + (team.isPvp() ? "&aON" : "&cOFF"), Arrays.asList("&7Toggle friendly fire.", "", "&eClick to toggle!")));
-        inv.setItem(22, createItem(Material.IRON_DOOR, "&3&lOpen Team: " + (team.isOpen() ? "&aOPEN" : "&cINVITE ONLY"), Arrays.asList("&7Toggle whether anyone can join.", "", "&eClick to toggle!")));
-        inv.setItem(40, createItem(Material.TNT, "&4&lDelete / Disband Team", Arrays.asList("&cPermanently delete this team.", "&cOwner only!")));
-
-        inv.setItem(48, createItem(Material.ARROW, "&e&lBack", Collections.singletonList("&7Return to Main Menu")));
-        inv.setItem(49, createItem(Material.BARRIER, "&c&lClose GUI", Collections.singletonList("&7Click to close")));
-
+        Map<String, String> ph = getTeamPlaceholders(player, team);
+        ConfigurationSection items = cfg.getConfigurationSection("items");
+        if (items != null) {
+            for (String key : items.getKeys(false)) {
+                ConfigurationSection sec = items.getConfigurationSection(key);
+                if (sec == null) continue;
+                int slot = sec.getInt("slot", -1);
+                if (slot >= 0 && slot < inv.getSize()) {
+                    inv.setItem(slot, buildConfiguredItem(sec, ph));
+                }
+            }
+        }
         player.openInventory(inv);
     }
 
-    // ==================== COLOR PICKER MENU (27-SLOT) ====================
+    // ==================== 3. TEAM OPTIONS MENU ====================
+    public void openOptionsMenu(Player player, Team team) {
+        FileConfiguration cfg = plugin.getConfigManager().getMenu("options_menu");
+        Inventory inv = Bukkit.createInventory(null, validSize(cfg.getInt("size", 54), 54), color(cfg.getString("title", "&8Team Options")));
+        fillBorder(inv, cfg);
+
+        Map<String, String> ph = getTeamPlaceholders(player, team);
+        ConfigurationSection items = cfg.getConfigurationSection("items");
+        if (items != null) {
+            for (String key : items.getKeys(false)) {
+                ConfigurationSection sec = items.getConfigurationSection(key);
+                if (sec == null) continue;
+                int slot = sec.getInt("slot", -1);
+                if (slot >= 0 && slot < inv.getSize()) {
+                    inv.setItem(slot, buildConfiguredItem(sec, ph));
+                }
+            }
+        }
+        player.openInventory(inv);
+    }
+
+    // ==================== 4. COLOR PICKER MENU ====================
     public void openColorMenu(Player player) {
-        Inventory inv = Bukkit.createInventory(null, 27, color(plugin.getConfig().getString("gui.color-title", "&8Select Team Color")));
-        fillBorder(inv);
+        FileConfiguration cfg = plugin.getConfigManager().getMenu("color_menu");
+        Inventory inv = Bukkit.createInventory(null, validSize(cfg.getInt("size", 27), 27), color(cfg.getString("title", "&8Select Team Color")));
+        fillBorder(inv, cfg);
 
-        Map<Integer, Object[]> colors = new LinkedHashMap<>();
-        colors.put(10, new Object[]{Material.RED_WOOL, "&cRed"});
-        colors.put(11, new Object[]{Material.ORANGE_WOOL, "&6Gold"});
-        colors.put(12, new Object[]{Material.YELLOW_WOOL, "&eYellow"});
-        colors.put(13, new Object[]{Material.LIME_WOOL, "&aGreen"});
-        colors.put(14, new Object[]{Material.LIGHT_BLUE_WOOL, "&bAqua"});
-        colors.put(15, new Object[]{Material.BLUE_WOOL, "&9Blue"});
-        colors.put(16, new Object[]{Material.PURPLE_WOOL, "&5Purple"});
-
-        for (Map.Entry<Integer, Object[]> entry : colors.entrySet()) {
-            inv.setItem(entry.getKey(), createItem((Material) entry.getValue()[0], (String) entry.getValue()[1], Collections.singletonList("&7Click to set team color.")));
+        ConfigurationSection colors = cfg.getConfigurationSection("colors");
+        if (colors != null) {
+            for (String key : colors.getKeys(false)) {
+                ConfigurationSection sec = colors.getConfigurationSection(key);
+                if (sec == null) continue;
+                int slot = sec.getInt("slot", -1);
+                if (slot >= 0 && slot < inv.getSize()) {
+                    inv.setItem(slot, buildConfiguredItem(sec, null));
+                }
+            }
         }
 
-        inv.setItem(21, createItem(Material.ARROW, "&e&lBack", Collections.singletonList("&7Return to Team Options")));
-        inv.setItem(22, createItem(Material.BARRIER, "&c&lClose GUI", Collections.singletonList("&7Click to close")));
-
+        ConfigurationSection items = cfg.getConfigurationSection("items");
+        if (items != null) {
+            for (String key : items.getKeys(false)) {
+                ConfigurationSection sec = items.getConfigurationSection(key);
+                if (sec == null) continue;
+                int slot = sec.getInt("slot", -1);
+                if (slot >= 0 && slot < inv.getSize()) {
+                    inv.setItem(slot, buildConfiguredItem(sec, null));
+                }
+            }
+        }
         player.openInventory(inv);
     }
 
-    // ==================== TEAM BANK MENU (54-SLOT) ====================
+    // ==================== 5. TEAM BANK MENU ====================
     public void openBankMenu(Player player, Team team) {
-        Inventory inv = Bukkit.createInventory(null, 54, color(plugin.getConfig().getString("gui.bank-title", "&8Team Bank")));
-        fillBorder(inv);
+        FileConfiguration cfg = plugin.getConfigManager().getMenu("bank_menu");
+        Inventory inv = Bukkit.createInventory(null, validSize(cfg.getInt("size", 54), 54), color(cfg.getString("title", "&8Team Bank")));
+        fillBorder(inv, cfg);
 
-        Economy econ = plugin.getEconomy();
-        String playerBal = econ != null ? MoneyFormatter.formatShort(econ.getBalance(player)) : "N/A";
-
-        // Amethyst Shard for Team Balance
-        inv.setItem(13, createItem(Material.AMETHYST_SHARD, "&d&lBank Balance", Arrays.asList(
-                "&7Team Balance: &6$" + MoneyFormatter.formatShort(team.getMoney()),
-                "&7Your Balance: &a$" + playerBal
-        ), true));
-
-        // Deposit Row (Enchanted Paper)
-        inv.setItem(20, createItem(Material.PAPER, "&a&lDeposit $1K", Collections.singletonList("&7Click to deposit $1,000"), true));
-        inv.setItem(21, createItem(Material.PAPER, "&a&lDeposit $10K", Collections.singletonList("&7Click to deposit $10,000"), true));
-        inv.setItem(22, createItem(Material.PAPER, "&a&lDeposit $100K", Collections.singletonList("&7Click to deposit $100,000"), true));
-        inv.setItem(23, createItem(Material.PAPER, "&a&lDeposit $1M", Collections.singletonList("&7Click to deposit $1,000,000"), true));
-        inv.setItem(24, createItem(Material.ANVIL, "&a&lCustom Deposit", Collections.singletonList("&7Type any amount (e.g. 500k, 10m)")));
-
-        // Withdraw Row (Enchanted Paper)
-        inv.setItem(29, createItem(Material.PAPER, "&c&lWithdraw $1K", Collections.singletonList("&7Click to withdraw $1,000"), true));
-        inv.setItem(30, createItem(Material.PAPER, "&c&lWithdraw $10K", Collections.singletonList("&7Click to withdraw $10,000"), true));
-        inv.setItem(31, createItem(Material.PAPER, "&c&lWithdraw $100K", Collections.singletonList("&7Click to withdraw $100,000"), true));
-        inv.setItem(32, createItem(Material.PAPER, "&c&lWithdraw $1M", Collections.singletonList("&7Click to withdraw $1,000,000"), true));
-        inv.setItem(33, createItem(Material.ANVIL, "&c&lCustom Withdraw", Collections.singletonList("&7Type any amount (e.g. 500k, 10m)")));
-
-        inv.setItem(48, createItem(Material.ARROW, "&e&lBack", Collections.singletonList("&7Return to Main Menu")));
-        inv.setItem(49, createItem(Material.BARRIER, "&c&lClose GUI", Collections.singletonList("&7Click to close")));
-
+        Map<String, String> ph = getTeamPlaceholders(player, team);
+        ConfigurationSection items = cfg.getConfigurationSection("items");
+        if (items != null) {
+            for (String key : items.getKeys(false)) {
+                ConfigurationSection sec = items.getConfigurationSection(key);
+                if (sec == null) continue;
+                int slot = sec.getInt("slot", -1);
+                if (slot >= 0 && slot < inv.getSize()) {
+                    inv.setItem(slot, buildConfiguredItem(sec, ph));
+                }
+            }
+        }
         player.openInventory(inv);
     }
 
-    // ==================== MEMBERS MENU (54-SLOT) ====================
+    // ==================== 6. MEMBERS MENU ====================
     public void openMembersMenu(Player player, Team team) {
-        Inventory inv = Bukkit.createInventory(null, 54, color(plugin.getConfig().getString("gui.members-title", "&8Team Members")));
-        fillBorder(inv);
+        FileConfiguration cfg = plugin.getConfigManager().getMenu("members_menu");
+        Inventory inv = Bukkit.createInventory(null, validSize(cfg.getInt("size", 54), 54), color(cfg.getString("title", "&8Team Members")));
+        fillBorder(inv, cfg);
 
-        int[] innerSlots = {
-                10,11,12,13,14,15,16,
-                19,20,21,22,23,24,25,
-                28,29,30,31,32,33,34
-        };
+        List<Integer> memberSlots = cfg.getIntegerList("member-slots");
+        String headNameFmt = cfg.getString("member-head.name", "&e%player_name%");
+        List<String> headLoreFmt = cfg.getStringList("member-head.lore");
 
         int idx = 0;
         for (TeamPlayer tp : team.getMembers().getClone()) {
-            if (idx >= innerSlots.length) break;
+            if (idx >= memberSlots.size()) break;
+            int slot = memberSlots.get(idx++);
+            if (slot < 0 || slot >= inv.getSize()) continue;
+
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
             SkullMeta meta = (SkullMeta) head.getItemMeta();
             if (meta != null) {
                 meta.setOwningPlayer(tp.getPlayer());
+                String pName = tp.getPlayer().getName() != null ? tp.getPlayer().getName() : "Unknown";
                 String status = tp.getPlayer().isOnline() ? "&aOnline" : "&7Offline";
-                meta.setDisplayName(color("&e" + tp.getPlayer().getName()));
-                meta.setLore(Arrays.asList(
-                        color("&7Rank: &b" + tp.getRank().name()),
-                        color("&7Status: " + status),
-                        "",
-                        color("&eLeft-Click: &aPromote"),
-                        color("&eRight-Click: &6Demote"),
-                        color("&eShift+Right-Click: &cKick")
-                ));
+                Map<String, String> ph = Map.of(
+                        "%player_name%", pName,
+                        "%player_rank%", tp.getRank().name(),
+                        "%player_status%", status
+                );
+                meta.setDisplayName(color(applyPlaceholders(headNameFmt, ph)));
+                List<String> lore = new ArrayList<>();
+                for (String line : headLoreFmt) {
+                    lore.add(color(applyPlaceholders(line, ph)));
+                }
+                meta.setLore(lore);
                 head.setItemMeta(meta);
             }
-            inv.setItem(innerSlots[idx++], head);
+            inv.setItem(slot, head);
         }
 
-        inv.setItem(40, createItem(Material.EMERALD, "&a&lInvite Player", Collections.singletonList("&7Click to invite a player via Anvil.")));
-        inv.setItem(48, createItem(Material.ARROW, "&e&lBack", Collections.singletonList("&7Return to Main Menu")));
-        inv.setItem(49, createItem(Material.BARRIER, "&c&lClose GUI", Collections.singletonList("&7Click to close")));
-
+        ConfigurationSection items = cfg.getConfigurationSection("items");
+        if (items != null) {
+            for (String key : items.getKeys(false)) {
+                ConfigurationSection sec = items.getConfigurationSection(key);
+                if (sec == null) continue;
+                int slot = sec.getInt("slot", -1);
+                if (slot >= 0 && slot < inv.getSize()) {
+                    inv.setItem(slot, buildConfiguredItem(sec, null));
+                }
+            }
+        }
         player.openInventory(inv);
     }
 
-    // ==================== CONFIRM MENU (27-SLOT) ====================
+    // ==================== 7. CONFIRM MENU ====================
     public void openConfirmMenu(Player player, String action) {
         confirmAction.put(player.getUniqueId(), action);
-        Inventory inv = Bukkit.createInventory(null, 27, color(plugin.getConfig().getString("gui.confirm-title", "&cConfirm Action")));
-        fillBorder(inv);
+        FileConfiguration cfg = plugin.getConfigManager().getMenu("confirm_menu");
+        Inventory inv = Bukkit.createInventory(null, validSize(cfg.getInt("size", 27), 27), color(cfg.getString("title", "&cConfirm Action")));
+        fillBorder(inv, cfg);
 
-        inv.setItem(11, createItem(Material.LIME_WOOL, "&a&lCONFIRM", Collections.singletonList("&7Click to confirm: &e" + action)));
-        inv.setItem(15, createItem(Material.RED_WOOL, "&c&lCANCEL", Collections.singletonList("&7Click to go back.")));
-        inv.setItem(22, createItem(Material.BARRIER, "&c&lClose GUI", Collections.singletonList("&7Click to close.")));
-
+        Map<String, String> ph = Map.of("%action%", action);
+        ConfigurationSection items = cfg.getConfigurationSection("items");
+        if (items != null) {
+            for (String key : items.getKeys(false)) {
+                ConfigurationSection sec = items.getConfigurationSection(key);
+                if (sec == null) continue;
+                int slot = sec.getInt("slot", -1);
+                if (slot >= 0 && slot < inv.getSize()) {
+                    inv.setItem(slot, buildConfiguredItem(sec, ph));
+                }
+            }
+        }
         player.openInventory(inv);
     }
 
@@ -346,61 +404,64 @@ public class GuiManager implements Listener {
     // ==================== BANK TRANSACTIONS ====================
     private void handleDeposit(Player player, Team team, double amount) {
         Economy econ = plugin.getEconomy();
+        FileConfiguration mainCfg = plugin.getConfigManager().getMainConfig();
+        String prefix = mainCfg.getString("messages.prefix", "");
         if (econ == null) {
-            player.sendMessage(color("&cVault economy not found!"));
+            player.sendMessage(color(prefix + "&cVault economy not found!"));
             return;
         }
         if (amount <= 0) {
-            player.sendMessage(color(plugin.getConfig().getString("messages.prefix") + plugin.getConfig().getString("messages.invalid-amount")));
+            player.sendMessage(color(prefix + mainCfg.getString("messages.invalid-amount")));
             playSound(player, "error");
             return;
         }
         if (!econ.has(player, amount)) {
-            player.sendMessage(color(plugin.getConfig().getString("messages.prefix") + plugin.getConfig().getString("messages.not-enough-money")));
+            player.sendMessage(color(prefix + mainCfg.getString("messages.not-enough-money")));
             playSound(player, "error");
             return;
         }
         econ.withdrawPlayer(player, amount);
         team.setMoney(team.getMoney() + amount);
-        player.sendMessage(color(plugin.getConfig().getString("messages.prefix") +
-                plugin.getConfig().getString("messages.deposited", "&aDeposited $%amount%").replace("%amount%", MoneyFormatter.formatShort(amount))));
+        player.sendMessage(color(prefix + mainCfg.getString("messages.deposited", "&aDeposited $%amount%")
+                .replace("%amount%", MoneyFormatter.formatShort(amount))));
         playSound(player, "success");
         openBankMenu(player, team);
     }
 
     private void handleWithdraw(Player player, Team team, double amount) {
         Economy econ = plugin.getEconomy();
+        FileConfiguration mainCfg = plugin.getConfigManager().getMainConfig();
+        String prefix = mainCfg.getString("messages.prefix", "");
         if (econ == null) {
-            player.sendMessage(color("&cVault economy not found!"));
+            player.sendMessage(color(prefix + "&cVault economy not found!"));
             return;
         }
         if (amount <= 0) {
-            player.sendMessage(color(plugin.getConfig().getString("messages.prefix") + plugin.getConfig().getString("messages.invalid-amount")));
+            player.sendMessage(color(prefix + mainCfg.getString("messages.invalid-amount")));
             playSound(player, "error");
             return;
         }
         if (team.getMoney() < amount) {
-            player.sendMessage(color(plugin.getConfig().getString("messages.prefix") + plugin.getConfig().getString("messages.not-enough-team-money")));
+            player.sendMessage(color(prefix + mainCfg.getString("messages.not-enough-team-money")));
             playSound(player, "error");
             return;
         }
         team.setMoney(team.getMoney() - amount);
         econ.depositPlayer(player, amount);
-        player.sendMessage(color(plugin.getConfig().getString("messages.prefix") +
-                plugin.getConfig().getString("messages.withdrawn", "&aWithdrew $%amount%").replace("%amount%", MoneyFormatter.formatShort(amount))));
+        player.sendMessage(color(prefix + mainCfg.getString("messages.withdrawn", "&aWithdrew $%amount%")
+                .replace("%amount%", MoneyFormatter.formatShort(amount))));
         playSound(player, "success");
         openBankMenu(player, team);
     }
 
-    // ==================== ENDER CHEST AUTO-BACK HANDLER ====================
+    // ==================== ENDER CHEST AUTO-BACK ====================
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent event) {
         if (!(event.getPlayer() instanceof Player player)) return;
         UUID uuid = player.getUniqueId();
         if (returnFromEchest.contains(uuid)) {
             String title = event.getView().getTitle();
-            String mainTitle = color(plugin.getConfig().getString("gui.main-title", "&8Team Management"));
-            // Ignore the close event of the Main Menu itself when transitioning to Ender Chest
+            String mainTitle = color(plugin.getConfigManager().getMenu("main_menu").getString("title", "&8Team Management"));
             if (title.equals(mainTitle)) return;
 
             returnFromEchest.remove(uuid);
@@ -422,13 +483,22 @@ public class GuiManager implements Listener {
         String title = event.getView().getTitle();
         ItemStack clicked = event.getCurrentItem();
 
-        String mainTitle = color(plugin.getConfig().getString("gui.main-title", "&8Team Management"));
-        String noTeamTitle = color(plugin.getConfig().getString("gui.no-team-title", "&8Create or Join a Team"));
-        String optionsTitle = color(plugin.getConfig().getString("gui.options-title", "&8Team Options"));
-        String bankTitle = color(plugin.getConfig().getString("gui.bank-title", "&8Team Bank"));
-        String membersTitle = color(plugin.getConfig().getString("gui.members-title", "&8Team Members"));
-        String colorTitle = color(plugin.getConfig().getString("gui.color-title", "&8Select Team Color"));
-        String confirmTitle = color(plugin.getConfig().getString("gui.confirm-title", "&cConfirm Action"));
+        FileConfiguration mainCfg = plugin.getConfigManager().getMainConfig();
+        FileConfiguration mainMenu = plugin.getConfigManager().getMenu("main_menu");
+        FileConfiguration noTeamMenu = plugin.getConfigManager().getMenu("no_team_menu");
+        FileConfiguration optionsMenu = plugin.getConfigManager().getMenu("options_menu");
+        FileConfiguration bankMenu = plugin.getConfigManager().getMenu("bank_menu");
+        FileConfiguration membersMenu = plugin.getConfigManager().getMenu("members_menu");
+        FileConfiguration colorMenu = plugin.getConfigManager().getMenu("color_menu");
+        FileConfiguration confirmMenu = plugin.getConfigManager().getMenu("confirm_menu");
+
+        String mainTitle = color(mainMenu.getString("title", "&8Team Management"));
+        String noTeamTitle = color(noTeamMenu.getString("title", "&8Create or Join a Team"));
+        String optionsTitle = color(optionsMenu.getString("title", "&8Team Options"));
+        String bankTitle = color(bankMenu.getString("title", "&8Team Bank"));
+        String membersTitle = color(membersMenu.getString("title", "&8Team Members"));
+        String colorTitle = color(colorMenu.getString("title", "&8Select Team Color"));
+        String confirmTitle = color(confirmMenu.getString("title", "&cConfirm Action"));
 
         if (!title.equals(mainTitle) && !title.equals(noTeamTitle) && !title.equals(optionsTitle)
                 && !title.equals(bankTitle) && !title.equals(membersTitle) && !title.equals(colorTitle)
@@ -438,32 +508,32 @@ public class GuiManager implements Listener {
 
         event.setCancelled(true);
         if (clicked == null || clicked.getType() == Material.AIR) return;
-        if (clicked.getType().name().endsWith("GLASS_PANE")) return;
-
         int slot = event.getRawSlot();
-        if (clicked.getType() == Material.BARRIER) {
-            playSound(player, "click");
-            player.closeInventory();
-            return;
-        }
-
-        Team team = Team.getTeam(player);
+        if (slot < 0 || slot >= event.getInventory().getSize()) return;
 
         // --- NO-TEAM MENU ---
         if (title.equals(noTeamTitle)) {
-            playSound(player, "click");
-            if (slot == 11) {
-                openAnvil(player, "Enter Team Name", "MyTeam", name -> player.performCommand("team create " + name));
-            } else if (slot == 13) {
+            if (slot == noTeamMenu.getInt("items.close.slot", 22)) {
+                playSound(player, "click");
+                player.closeInventory();
+            } else if (slot == noTeamMenu.getInt("items.create_team.slot", 11)) {
+                playSound(player, "click");
+                openAnvil(player, mainCfg.getString("anvil-titles.create-team", "Enter Team Name"),
+                        mainCfg.getString("anvil-titles.create-team-default", "MyTeam"),
+                        name -> player.performCommand("team create " + name));
+            } else if (slot == noTeamMenu.getInt("items.view_invites.slot", 13)) {
+                playSound(player, "click");
                 player.closeInventory();
                 player.performCommand("team join");
-            } else if (slot == 15) {
+            } else if (slot == noTeamMenu.getInt("items.top_teams.slot", 15)) {
+                playSound(player, "click");
                 player.closeInventory();
                 player.performCommand("team top");
             }
             return;
         }
 
+        Team team = Team.getTeam(player);
         if (team == null) {
             player.closeInventory();
             return;
@@ -471,36 +541,45 @@ public class GuiManager implements Listener {
 
         // --- MAIN MENU ---
         if (title.equals(mainTitle)) {
-            playSound(player, "click");
-            ConfigurationSection sec = plugin.getConfig().getConfigurationSection("gui.main-items");
-            if (sec == null) return;
-
-            if (slot == sec.getInt("members.slot")) {
+            if (slot == mainMenu.getInt("items.close.slot", 49)) {
+                playSound(player, "click");
+                player.closeInventory();
+            } else if (slot == mainMenu.getInt("items.members.slot", 12)) {
+                playSound(player, "click");
                 openMembersMenu(player, team);
-            } else if (slot == sec.getInt("team_bank.slot")) {
+            } else if (slot == mainMenu.getInt("items.team_bank.slot", 13)) {
+                playSound(player, "click");
                 openBankMenu(player, team);
-            } else if (slot == sec.getInt("team_home.slot")) {
+            } else if (slot == mainMenu.getInt("items.team_home.slot", 14)) {
+                playSound(player, "click");
                 player.closeInventory();
                 if (event.isRightClick()) player.performCommand("team sethome");
                 else player.performCommand("team home");
-            } else if (slot == sec.getInt("ender_chest.slot")) {
+            } else if (slot == mainMenu.getInt("items.ender_chest.slot", 15)) {
+                playSound(player, "click");
                 returnFromEchest.add(player.getUniqueId());
                 player.closeInventory();
                 player.performCommand("team echest");
-            } else if (slot == sec.getInt("allies.slot")) {
+            } else if (slot == mainMenu.getInt("items.allies.slot", 20)) {
+                playSound(player, "click");
                 player.closeInventory();
                 player.performCommand("team ally");
-            } else if (slot == sec.getInt("team_warps.slot")) {
+            } else if (slot == mainMenu.getInt("items.team_warps.slot", 21)) {
+                playSound(player, "click");
                 player.closeInventory();
                 player.performCommand("team warp");
-            } else if (slot == sec.getInt("top_teams.slot")) {
+            } else if (slot == mainMenu.getInt("items.top_teams.slot", 22)) {
+                playSound(player, "click");
                 player.closeInventory();
                 player.performCommand("team top");
-            } else if (slot == sec.getInt("team_chat.slot")) {
+            } else if (slot == mainMenu.getInt("items.team_chat.slot", 23)) {
+                playSound(player, "click");
                 player.performCommand("team chat");
-            } else if (slot == sec.getInt("team_options.slot")) {
+            } else if (slot == mainMenu.getInt("items.team_options.slot", 24)) {
+                playSound(player, "click");
                 openOptionsMenu(player, team);
-            } else if (slot == sec.getInt("leave_team.slot")) {
+            } else if (slot == mainMenu.getInt("items.leave_team.slot", 40)) {
+                playSound(player, "click");
                 openConfirmMenu(player, "LEAVE");
             }
             return;
@@ -508,23 +587,40 @@ public class GuiManager implements Listener {
 
         // --- TEAM OPTIONS MENU ---
         if (title.equals(optionsTitle)) {
-            playSound(player, "click");
-            if (slot == 48) { openMainMenu(player, team); return; }
-            if (slot == 11) {
+            if (slot == optionsMenu.getInt("items.close.slot", 49)) {
+                playSound(player, "click");
+                player.closeInventory();
+            } else if (slot == optionsMenu.getInt("items.back.slot", 48)) {
+                playSound(player, "click");
+                openMainMenu(player, team);
+            } else if (slot == optionsMenu.getInt("items.team_color.slot", 11)) {
+                playSound(player, "click");
                 openColorMenu(player);
-            } else if (slot == 12) {
-                openAnvil(player, "New Team Name", ChatColor.stripColor(color(team.getName())), name -> player.performCommand("team name " + name));
-            } else if (slot == 13) {
-                openAnvil(player, "New Team Tag", ChatColor.stripColor(color(team.getTag())), tag -> player.performCommand("team tag " + tag));
-            } else if (slot == 14) {
-                openAnvil(player, "Team Description", "Best team!", desc -> player.performCommand("team description " + desc));
-            } else if (slot == 15) {
+            } else if (slot == optionsMenu.getInt("items.rename_team.slot", 12)) {
+                playSound(player, "click");
+                openAnvil(player, mainCfg.getString("anvil-titles.rename-team", "New Team Name"),
+                        ChatColor.stripColor(color(team.getName())),
+                        name -> player.performCommand("team name " + name));
+            } else if (slot == optionsMenu.getInt("items.team_tag.slot", 13)) {
+                playSound(player, "click");
+                openAnvil(player, mainCfg.getString("anvil-titles.team-tag", "New Team Tag"),
+                        ChatColor.stripColor(color(team.getTag())),
+                        tag -> player.performCommand("team tag " + tag));
+            } else if (slot == optionsMenu.getInt("items.team_description.slot", 14)) {
+                playSound(player, "click");
+                openAnvil(player, mainCfg.getString("anvil-titles.team-description", "Team Description"),
+                        mainCfg.getString("anvil-titles.team-description-default", "Best team!"),
+                        desc -> player.performCommand("team description " + desc));
+            } else if (slot == optionsMenu.getInt("items.pvp_toggle.slot", 15)) {
+                playSound(player, "click");
                 player.performCommand("team pvp");
                 Bukkit.getScheduler().runTaskLater(plugin, () -> openOptionsMenu(player, team), 2L);
-            } else if (slot == 22) {
+            } else if (slot == optionsMenu.getInt("items.open_toggle.slot", 22)) {
+                playSound(player, "click");
                 player.performCommand("team open");
                 Bukkit.getScheduler().runTaskLater(plugin, () -> openOptionsMenu(player, team), 2L);
-            } else if (slot == 40) {
+            } else if (slot == optionsMenu.getInt("items.delete_team.slot", 40)) {
+                playSound(player, "click");
                 openConfirmMenu(player, "DISBAND");
             }
             return;
@@ -532,46 +628,96 @@ public class GuiManager implements Listener {
 
         // --- COLOR PICKER MENU ---
         if (title.equals(colorTitle)) {
-            playSound(player, "click");
-            if (slot == 21) { openOptionsMenu(player, team); return; }
-            Map<Integer, String> colorCodes = Map.of(
-                    10, "c", 11, "6", 12, "e", 13, "a", 14, "b", 15, "9", 16, "5"
-            );
-            if (colorCodes.containsKey(slot)) {
-                player.performCommand("team color " + colorCodes.get(slot));
-                Bukkit.getScheduler().runTaskLater(plugin, () -> openOptionsMenu(player, team), 2L);
+            if (slot == colorMenu.getInt("items.close.slot", 22)) {
+                playSound(player, "click");
+                player.closeInventory();
+                return;
+            }
+            if (slot == colorMenu.getInt("items.back.slot", 21)) {
+                playSound(player, "click");
+                openOptionsMenu(player, team);
+                return;
+            }
+            ConfigurationSection colors = colorMenu.getConfigurationSection("colors");
+            if (colors != null) {
+                for (String key : colors.getKeys(false)) {
+                    ConfigurationSection sec = colors.getConfigurationSection(key);
+                    if (sec != null && sec.getInt("slot", -1) == slot) {
+                        playSound(player, "click");
+                        String code = sec.getString("color-code", "f");
+                        player.performCommand("team color " + code);
+                        Bukkit.getScheduler().runTaskLater(plugin, () -> openOptionsMenu(player, team), 2L);
+                        return;
+                    }
+                }
             }
             return;
         }
 
         // --- TEAM BANK MENU ---
         if (title.equals(bankTitle)) {
-            if (slot == 48) { playSound(player, "click"); openMainMenu(player, team); return; }
-            if (slot == 20) handleDeposit(player, team, 1_000);
-            else if (slot == 21) handleDeposit(player, team, 10_000);
-            else if (slot == 22) handleDeposit(player, team, 100_000);
-            else if (slot == 23) handleDeposit(player, team, 1_000_000);
-            else if (slot == 24) {
-                openAnvil(player, "Deposit Amount", "10k", text -> handleDeposit(player, team, MoneyFormatter.parseAmount(text)));
-            } else if (slot == 29) handleWithdraw(player, team, 1_000);
-            else if (slot == 30) handleWithdraw(player, team, 10_000);
-            else if (slot == 31) handleWithdraw(player, team, 100_000);
-            else if (slot == 32) handleWithdraw(player, team, 1_000_000);
-            else if (slot == 33) {
-                openAnvil(player, "Withdraw Amount", "10k", text -> handleWithdraw(player, team, MoneyFormatter.parseAmount(text)));
+            if (slot == bankMenu.getInt("items.close.slot", 49)) {
+                playSound(player, "click");
+                player.closeInventory();
+                return;
+            }
+            if (slot == bankMenu.getInt("items.back.slot", 48)) {
+                playSound(player, "click");
+                openMainMenu(player, team);
+                return;
+            }
+            if (slot == bankMenu.getInt("items.custom_deposit.slot", 24)) {
+                playSound(player, "click");
+                openAnvil(player, mainCfg.getString("anvil-titles.custom-deposit", "Deposit Amount"),
+                        mainCfg.getString("anvil-titles.custom-deposit-default", "10k"),
+                        text -> handleDeposit(player, team, MoneyFormatter.parseAmount(text)));
+                return;
+            }
+            if (slot == bankMenu.getInt("items.custom_withdraw.slot", 33)) {
+                playSound(player, "click");
+                openAnvil(player, mainCfg.getString("anvil-titles.custom-withdraw", "Withdraw Amount"),
+                        mainCfg.getString("anvil-titles.custom-withdraw-default", "10k"),
+                        text -> handleWithdraw(player, team, MoneyFormatter.parseAmount(text)));
+                return;
+            }
+            ConfigurationSection items = bankMenu.getConfigurationSection("items");
+            if (items != null) {
+                for (String key : items.getKeys(false)) {
+                    ConfigurationSection sec = items.getConfigurationSection(key);
+                    if (sec == null || sec.getInt("slot", -1) != slot) continue;
+                    if (key.startsWith("deposit_")) {
+                        handleDeposit(player, team, sec.getDouble("amount", 0));
+                        return;
+                    } else if (key.startsWith("withdraw_")) {
+                        handleWithdraw(player, team, sec.getDouble("amount", 0));
+                        return;
+                    }
+                }
             }
             return;
         }
 
         // --- MEMBERS MENU ---
         if (title.equals(membersTitle)) {
-            playSound(player, "click");
-            if (slot == 48) { openMainMenu(player, team); return; }
-            if (slot == 40) {
-                openAnvil(player, "Invite Player", "PlayerName", target -> player.performCommand("team invite " + target));
+            if (slot == membersMenu.getInt("items.close.slot", 49)) {
+                playSound(player, "click");
+                player.closeInventory();
+                return;
+            }
+            if (slot == membersMenu.getInt("items.back.slot", 48)) {
+                playSound(player, "click");
+                openMainMenu(player, team);
+                return;
+            }
+            if (slot == membersMenu.getInt("items.invite.slot", 40)) {
+                playSound(player, "click");
+                openAnvil(player, mainCfg.getString("anvil-titles.invite-player", "Invite Player"),
+                        mainCfg.getString("anvil-titles.invite-player-default", "PlayerName"),
+                        target -> player.performCommand("team invite " + target));
                 return;
             }
             if (clicked.getType() == Material.PLAYER_HEAD && clicked.getItemMeta() != null) {
+                playSound(player, "click");
                 String targetName = ChatColor.stripColor(clicked.getItemMeta().getDisplayName());
                 if (event.isShiftClick() && event.isRightClick()) {
                     player.performCommand("team kick " + targetName);
@@ -587,13 +733,19 @@ public class GuiManager implements Listener {
 
         // --- CONFIRM MENU ---
         if (title.equals(confirmTitle)) {
-            playSound(player, "click");
+            if (slot == confirmMenu.getInt("items.close.slot", 22)) {
+                playSound(player, "click");
+                player.closeInventory();
+                return;
+            }
             String action = confirmAction.remove(player.getUniqueId());
-            if (slot == 11 && action != null) {
+            if (slot == confirmMenu.getInt("items.confirm.slot", 11) && action != null) {
+                playSound(player, "click");
                 player.closeInventory();
                 if (action.equals("LEAVE")) player.performCommand("team leave");
                 else if (action.equals("DISBAND")) player.performCommand("team disband");
-            } else if (slot == 15) {
+            } else if (slot == confirmMenu.getInt("items.cancel.slot", 15)) {
+                playSound(player, "click");
                 openMainMenu(player, team);
             }
         }

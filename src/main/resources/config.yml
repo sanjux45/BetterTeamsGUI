@@ -1,8 +1,16 @@
 # ==========================================
-# BetterTeamsGUI Configuration (v1.1.0)
+# BetterTeamsGUI - General Settings (v2.0)
 # ==========================================
-# Har slot number (0-53) aur material aap apni marzi se change kar sakte hain.
-# Change karne ke baad /teamgui reload run karein.
+# Saare menus aur sub-menus ki alag files 'menus/' folder mein hain:
+#   - menus/main_menu.yml
+#   - menus/no_team_menu.yml
+#   - menus/bank_menu.yml
+#   - menus/options_menu.yml
+#   - menus/color_menu.yml
+#   - menus/members_menu.yml
+#   - menus/confirm_menu.yml
+#
+# Koi bhi file edit karne ke baad run karein: /betterteam reload
 
 sounds:
   click: UI_BUTTON_CLICK
@@ -11,127 +19,24 @@ sounds:
 
 messages:
   prefix: "&8[&6TeamGUI&8] &r"
-  reloaded: "&aConfiguration reloaded successfully!"
+  reloaded: "&aAll BetterTeamsGUI category configs reloaded successfully!"
   no-permission: "&cYou do not have permission to do that."
-  invalid-amount: "&cPlease enter a valid positive number (e.g. 1000, 50k, 1m)."
+  invalid-amount: "&cPlease enter a valid positive number (e.g. 1000, 50k, 1m, 1t)."
   not-enough-money: "&cYou don't have enough money in your account!"
   not-enough-team-money: "&cYour team bank doesn't have enough money!"
   deposited: "&aSuccessfully deposited &e$%amount% &ainto the team bank!"
   withdrawn: "&aSuccessfully withdrew &e$%amount% &afrom the team bank!"
-  owner-only: "&cOnly the Team Owner can do this!"
-  admin-only: "&cOnly Team Admins or the Owner can do this!"
 
-gui:
-  main-title: "&8Team Management"
-  no-team-title: "&8Create or Join a Team"
-  options-title: "&8Team Options"
-  bank-title: "&8Team Bank"
-  members-title: "&8Team Members"
-  color-title: "&8Select Team Color"
-  confirm-title: "&cConfirm Action"
-
-  border:
-    enabled: true
-    material: GRAY_STAINED_GLASS_PANE
-    name: " "
-
-  main-items:
-    team_info:
-      slot: 11
-      material: NETHER_STAR
-      name: "&e&lTeam Info"
-      lore:
-        - "&7Team: &f%team_name%"
-        - "&7Tag: &f%team_tag%"
-        - "&7Members: &a%team_online%&7/&f%team_members%"
-        - "&7Score: &b%team_score%"
-        - "&7Balance: &6$%team_balance%"
-    members:
-      slot: 12
-      material: PLAYER_HEAD
-      name: "&a&lMembers"
-      lore:
-        - "&7View, promote, demote, kick,"
-        - "&7or invite players to your team."
-        - ""
-        - "&eClick to open!"
-    team_bank:
-      slot: 13
-      material: GOLD_BLOCK
-      name: "&6&lTeam Bank"
-      lore:
-        - "&7Current Balance: &6$%team_balance%"
-        - "&7Deposit or withdraw money."
-        - ""
-        - "&eClick to open!"
-    team_home:
-      slot: 14
-      material: RED_BED
-      name: "&c&lTeam Home"
-      lore:
-        - "&eLeft-Click: &7Teleport to Team Home"
-        - "&eRight-Click: &7Set Team Home (Admin+)"
-    ender_chest:
-      slot: 15
-      material: ENDER_CHEST
-      name: "&5&lEnder Chest"
-      lore:
-        - "&7Open your shared Team Ender Chest."
-        - "&7Press ESC/E to return to Main Menu."
-        - ""
-        - "&eClick to open!"
-    allies:
-      slot: 20
-      material: SHIELD
-      name: "&b&lAllies"
-      lore:
-        - "&7Manage your team's allies"
-        - "&7and ally requests."
-        - ""
-        - "&eClick to open!"
-    team_warps:
-      slot: 21
-      material: COMPASS
-      name: "&3&lTeam Warps"
-      lore:
-        - "&7View and teleport to team warps."
-        - ""
-        - "&eClick to open!"
-    top_teams:
-      slot: 22
-      material: GOLDEN_HELMET
-      name: "&6&lTop Teams"
-      lore:
-        - "&7View the top teams leaderboard."
-        - ""
-        - "&eClick to view!"
-    team_chat:
-      slot: 23
-      material: BELL
-      name: "&2&lTeam Chat"
-      lore:
-        - "&7Toggle private team chat ON/OFF."
-        - ""
-        - "&eClick to toggle!"
-    team_options:
-      slot: 24
-      material: COMPARATOR
-      name: "&d&lTeam Options"
-      lore:
-        - "&7Change Team Color, Rename, Tag,"
-        - "&7Description, PvP, or Delete Team."
-        - ""
-        - "&eClick to open!"
-    leave_team:
-      slot: 40
-      material: BEDROCK
-      name: "&c&lLeave Team"
-      lore:
-        - "&7Leave your current team."
-        - "&cOpens a confirmation menu."
-    close:
-      slot: 49
-      material: BARRIER
-      name: "&c&lClose GUI"
-      lore:
-        - "&7Click to close this menu."
+anvil-titles:
+  create-team: "Enter Team Name"
+  create-team-default: "MyTeam"
+  rename-team: "New Team Name"
+  team-tag: "New Team Tag"
+  team-description: "Team Description"
+  team-description-default: "Best team!"
+  invite-player: "Invite Player"
+  invite-player-default: "PlayerName"
+  custom-deposit: "Deposit Amount"
+  custom-deposit-default: "10k"
+  custom-withdraw: "Withdraw Amount"
+  custom-withdraw-default: "10k"

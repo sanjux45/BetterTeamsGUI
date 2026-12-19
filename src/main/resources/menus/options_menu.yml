@@ -1,0 +1,89 @@
+# ==========================================
+# Team Options Menu (54-slot)
+# ==========================================
+title: "&8Team Options"
+size: 54
+
+border:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+  enchanted: false
+
+items:
+  team_color:
+    slot: 11
+    material: WHITE_WOOL
+    enchanted: false
+    name: "&b&lTeam Color"
+    lore:
+      - "&7Pick your team's display color."
+      - ""
+      - "&eClick to choose!"
+  rename_team:
+    slot: 12
+    material: NAME_TAG
+    enchanted: false
+    name: "&e&lRename Team"
+    lore:
+      - "&7Current: &f%team_name%"
+      - ""
+      - "&eClick to rename!"
+  team_tag:
+    slot: 13
+    material: OAK_SIGN
+    enchanted: false
+    name: "&6&lTeam Tag / Show Name"
+    lore:
+      - "&7Current: &f%team_tag%"
+      - ""
+      - "&eClick to change!"
+  team_description:
+    slot: 14
+    material: WRITABLE_BOOK
+    enchanted: false
+    name: "&a&lTeam Description"
+    lore:
+      - "&7Current: &f%team_description%"
+      - ""
+      - "&eClick to edit!"
+  pvp_toggle:
+    slot: 15
+    material: DIAMOND_SWORD
+    enchanted: false
+    name: "&c&lTeam PvP: %team_pvp%"
+    lore:
+      - "&7Toggle friendly fire."
+      - ""
+      - "&eClick to toggle!"
+  open_toggle:
+    slot: 22
+    material: IRON_DOOR
+    enchanted: false
+    name: "&3&lOpen Team: %team_open%"
+    lore:
+      - "&7Toggle whether anyone can join."
+      - ""
+      - "&eClick to toggle!"
+  delete_team:
+    slot: 40
+    material: TNT
+    enchanted: false
+    name: "&4&lDelete / Disband Team"
+    lore:
+      - "&cPermanently delete this team."
+      - "&cOwner only!"
+  back:
+    slot: 48
+    material: ARROW
+    enchanted: false
+    name: "&e&lBack"
+    lore:
+      - "&7Return to Main Menu"
+  close:
+    slot: 49
+    material: BARRIER
+    enchanted: false
+    name: "&c&lClose GUI"
+    lore:
+      - "&7Click to close"

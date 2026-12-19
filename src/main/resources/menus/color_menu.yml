@@ -1,0 +1,85 @@
+# ==========================================
+# Team Color Picker Menu (27-slot)
+# ==========================================
+title: "&8Select Team Color"
+size: 27
+
+border:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+  enchanted: false
+
+colors:
+  red:
+    slot: 10
+    material: RED_WOOL
+    enchanted: false
+    color-code: "c"
+    name: "&cRed"
+    lore:
+      - "&7Click to set team color."
+  gold:
+    slot: 11
+    material: ORANGE_WOOL
+    enchanted: false
+    color-code: "6"
+    name: "&6Gold"
+    lore:
+      - "&7Click to set team color."
+  yellow:
+    slot: 12
+    material: YELLOW_WOOL
+    enchanted: false
+    color-code: "e"
+    name: "&eYellow"
+    lore:
+      - "&7Click to set team color."
+  green:
+    slot: 13
+    material: LIME_WOOL
+    enchanted: false
+    color-code: "a"
+    name: "&aGreen"
+    lore:
+      - "&7Click to set team color."
+  aqua:
+    slot: 14
+    material: LIGHT_BLUE_WOOL
+    enchanted: false
+    color-code: "b"
+    name: "&bAqua"
+    lore:
+      - "&7Click to set team color."
+  blue:
+    slot: 15
+    material: BLUE_WOOL
+    enchanted: false
+    color-code: "9"
+    name: "&9Blue"
+    lore:
+      - "&7Click to set team color."
+  purple:
+    slot: 16
+    material: PURPLE_WOOL
+    enchanted: false
+    color-code: "5"
+    name: "&5Purple"
+    lore:
+      - "&7Click to set team color."
+
+items:
+  back:
+    slot: 21
+    material: ARROW
+    enchanted: false
+    name: "&e&lBack"
+    lore:
+      - "&7Return to Team Options"
+  close:
+    slot: 22
+    material: BARRIER
+    enchanted: false
+    name: "&c&lClose GUI"
+    lore:
+      - "&7Click to close"

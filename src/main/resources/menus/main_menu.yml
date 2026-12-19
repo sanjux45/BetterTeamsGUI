@@ -1,0 +1,124 @@
+# ==========================================
+# Main Team Dashboard Menu (54-slot)
+# ==========================================
+title: "&8Team Management"
+size: 54
+
+border:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+  enchanted: false
+
+items:
+  team_info:
+    slot: 11
+    material: NETHER_STAR
+    enchanted: false
+    name: "&e&lTeam Info"
+    lore:
+      - "&7Team: &f%team_name%"
+      - "&7Tag: &f%team_tag%"
+      - "&7Members: &a%team_online%&7/&f%team_members%"
+      - "&7Score: &b%team_score%"
+      - "&7Balance: &6$%team_balance%"
+  members:
+    slot: 12
+    material: PLAYER_HEAD
+    enchanted: false
+    name: "&a&lMembers"
+    lore:
+      - "&7View, promote, demote, kick,"
+      - "&7or invite players to your team."
+      - ""
+      - "&eClick to open!"
+  team_bank:
+    slot: 13
+    material: GOLD_BLOCK
+    enchanted: false
+    name: "&6&lTeam Bank"
+    lore:
+      - "&7Current Balance: &6$%team_balance%"
+      - "&7Deposit or withdraw money."
+      - ""
+      - "&eClick to open!"
+  team_home:
+    slot: 14
+    material: RED_BED
+    enchanted: false
+    name: "&c&lTeam Home"
+    lore:
+      - "&eLeft-Click: &7Teleport to Team Home"
+      - "&eRight-Click: &7Set Team Home (Admin+)"
+  ender_chest:
+    slot: 15
+    material: ENDER_CHEST
+    enchanted: false
+    name: "&5&lEnder Chest"
+    lore:
+      - "&7Open your shared Team Ender Chest."
+      - "&7Press ESC/E to return to Main Menu."
+      - ""
+      - "&eClick to open!"
+  allies:
+    slot: 20
+    material: SHIELD
+    enchanted: false
+    name: "&b&lAllies"
+    lore:
+      - "&7Manage your team's allies"
+      - "&7and ally requests."
+      - ""
+      - "&eClick to open!"
+  team_warps:
+    slot: 21
+    material: COMPASS
+    enchanted: false
+    name: "&3&lTeam Warps"
+    lore:
+      - "&7View and teleport to team warps."
+      - ""
+      - "&eClick to open!"
+  top_teams:
+    slot: 22
+    material: GOLDEN_HELMET
+    enchanted: false
+    name: "&6&lTop Teams"
+    lore:
+      - "&7View the top teams leaderboard."
+      - ""
+      - "&eClick to view!"
+  team_chat:
+    slot: 23
+    material: BELL
+    enchanted: false
+    name: "&2&lTeam Chat"
+    lore:
+      - "&7Toggle private team chat ON/OFF."
+      - ""
+      - "&eClick to toggle!"
+  team_options:
+    slot: 24
+    material: COMPARATOR
+    enchanted: false
+    name: "&d&lTeam Options"
+    lore:
+      - "&7Change Team Color, Rename, Tag,"
+      - "&7Description, PvP, or Delete Team."
+      - ""
+      - "&eClick to open!"
+  leave_team:
+    slot: 40
+    material: BEDROCK
+    enchanted: false
+    name: "&c&lLeave Team"
+    lore:
+      - "&7Leave your current team."
+      - "&cOpens a confirmation menu."
+  close:
+    slot: 49
+    material: BARRIER
+    enchanted: false
+    name: "&c&lClose GUI"
+    lore:
+      - "&7Click to close this menu."

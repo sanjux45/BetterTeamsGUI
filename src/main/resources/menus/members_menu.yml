@@ -1,0 +1,67 @@
+# ==========================================
+# Team Members Menu (54-slot)
+# ==========================================
+title: "&8Team Members"
+size: 54
+
+border:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+  enchanted: false
+
+member-slots:
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+
+member-head:
+  name: "&e%player_name%"
+  lore:
+    - "&7Rank: &b%player_rank%"
+    - "&7Status: %player_status%"
+    - ""
+    - "&eLeft-Click: &aPromote"
+    - "&eRight-Click: &6Demote"
+    - "&eShift+Right-Click: &cKick"
+
+items:
+  invite:
+    slot: 40
+    material: EMERALD
+    enchanted: false
+    name: "&a&lInvite Player"
+    lore:
+      - "&7Click to invite a player via Anvil."
+  back:
+    slot: 48
+    material: ARROW
+    enchanted: false
+    name: "&e&lBack"
+    lore:
+      - "&7Return to Main Menu"
+  close:
+    slot: 49
+    material: BARRIER
+    enchanted: false
+    name: "&c&lClose GUI"
+    lore:
+      - "&7Click to close"

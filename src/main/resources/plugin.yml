@@ -1,16 +1,17 @@
 name: BetterTeamsGUI
-version: 1.1.0
+version: 2.0.0
 main: com.teamgui.BetterTeamsGUI
 api-version: '1.20'
 author: Sanjeev
-description: Clean, configurable GUI integration for BetterTeams with Virtual Anvil and Vault support.
+description: Fully modular, category-wise configurable GUI for BetterTeams with Virtual Anvil and Vault support.
 depend: [BetterTeams]
 softdepend: [Vault, PlaceholderAPI]
 
 commands:
-  teamgui:
-    description: Reload BetterTeamsGUI configuration
-    usage: /teamgui reload
+  betterteam:
+    description: Reload BetterTeamsGUI category configs without restarting server
+    usage: /betterteam reload
+    aliases: [teamgui, betterteamsgui, btgui]
     permission: teamgui.admin
 
 permissions:
@@ -18,5 +19,5 @@ permissions:
     description: Allows opening the Team GUI with /team or /teams
     default: true
   teamgui.admin:
-    description: Allows reloading BetterTeamsGUI
+    description: Allows reloading BetterTeamsGUI configs
     default: op

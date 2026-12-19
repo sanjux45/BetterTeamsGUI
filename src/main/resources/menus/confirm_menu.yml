@@ -1,0 +1,34 @@
+# ==========================================
+# Confirmation Menu (27-slot)
+# ==========================================
+title: "&cConfirm Action"
+size: 27
+
+border:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+  enchanted: false
+
+items:
+  confirm:
+    slot: 11
+    material: LIME_WOOL
+    enchanted: true
+    name: "&a&lCONFIRM"
+    lore:
+      - "&7Click to confirm: &e%action%"
+  cancel:
+    slot: 15
+    material: RED_WOOL
+    enchanted: false
+    name: "&c&lCANCEL"
+    lore:
+      - "&7Click to go back."
+  close:
+    slot: 22
+    material: BARRIER
+    enchanted: false
+    name: "&c&lClose GUI"
+    lore:
+      - "&7Click to close."

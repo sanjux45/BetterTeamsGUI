@@ -1,0 +1,42 @@
+# ==========================================
+# No-Team Menu (27-slot)
+# ==========================================
+title: "&8Create or Join a Team"
+size: 27
+
+border:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+  enchanted: false
+
+items:
+  create_team:
+    slot: 11
+    material: ANVIL
+    enchanted: false
+    name: "&a&lCreate Team"
+    lore:
+      - "&7Click to create a new team"
+      - "&7using Virtual Anvil."
+  view_invites:
+    slot: 13
+    material: PAPER
+    enchanted: false
+    name: "&e&lView Invites"
+    lore:
+      - "&7View your pending team invites."
+  top_teams:
+    slot: 15
+    material: GOLDEN_HELMET
+    enchanted: false
+    name: "&6&lTop Teams"
+    lore:
+      - "&7View the server's top teams."
+  close:
+    slot: 22
+    material: BARRIER
+    enchanted: false
+    name: "&c&lClose GUI"
+    lore:
+      - "&7Click to close."

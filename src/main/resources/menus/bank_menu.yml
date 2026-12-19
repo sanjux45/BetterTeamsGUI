@@ -1,0 +1,116 @@
+# ==========================================
+# Team Bank Menu (54-slot)
+# ==========================================
+title: "&8Team Bank"
+size: 54
+
+border:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+  enchanted: false
+
+items:
+  balance_info:
+    slot: 13
+    material: AMETHYST_SHARD
+    enchanted: true
+    name: "&d&lBank Balance"
+    lore:
+      - "&7Team Balance: &6$%team_balance%"
+      - "&7Your Balance: &a$%player_balance%"
+
+  deposit_1:
+    slot: 20
+    amount: 1000
+    material: PAPER
+    enchanted: true
+    name: "&a&lDeposit $1K"
+    lore:
+      - "&7Click to deposit $1,000"
+  deposit_2:
+    slot: 21
+    amount: 10000
+    material: PAPER
+    enchanted: true
+    name: "&a&lDeposit $10K"
+    lore:
+      - "&7Click to deposit $10,000"
+  deposit_3:
+    slot: 22
+    amount: 100000
+    material: PAPER
+    enchanted: true
+    name: "&a&lDeposit $100K"
+    lore:
+      - "&7Click to deposit $100,000"
+  deposit_4:
+    slot: 23
+    amount: 1000000
+    material: PAPER
+    enchanted: true
+    name: "&a&lDeposit $1M"
+    lore:
+      - "&7Click to deposit $1,000,000"
+  custom_deposit:
+    slot: 24
+    material: ANVIL
+    enchanted: false
+    name: "&a&lCustom Deposit"
+    lore:
+      - "&7Type any amount (e.g. 500k, 10m, 1t)"
+
+  withdraw_1:
+    slot: 29
+    amount: 1000
+    material: PAPER
+    enchanted: true
+    name: "&c&lWithdraw $1K"
+    lore:
+      - "&7Click to withdraw $1,000"
+  withdraw_2:
+    slot: 30
+    amount: 10000
+    material: PAPER
+    enchanted: true
+    name: "&c&lWithdraw $10K"
+    lore:
+      - "&7Click to withdraw $10,000"
+  withdraw_3:
+    slot: 31
+    amount: 100000
+    material: PAPER
+    enchanted: true
+    name: "&c&lWithdraw $100K"
+    lore:
+      - "&7Click to withdraw $100,000"
+  withdraw_4:
+    slot: 32
+    amount: 1000000
+    material: PAPER
+    enchanted: true
+    name: "&c&lWithdraw $1M"
+    lore:
+      - "&7Click to withdraw $1,000,000"
+  custom_withdraw:
+    slot: 33
+    material: ANVIL
+    enchanted: false
+    name: "&c&lCustom Withdraw"
+    lore:
+      - "&7Type any amount (e.g. 500k, 10m, 1t)"
+
+  back:
+    slot: 48
+    material: ARROW
+    enchanted: false
+    name: "&e&lBack"
+    lore:
+      - "&7Return to Main Menu"
+  close:
+    slot: 49
+    material: BARRIER
+    enchanted: false
+    name: "&c&lClose GUI"
+    lore:
+      - "&7Click to close"
