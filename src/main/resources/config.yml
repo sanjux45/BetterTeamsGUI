@@ -1,5 +1,5 @@
 # ==========================================
-# BetterTeamsGUI Configuration
+# BetterTeamsGUI Configuration (v1.1.0)
 # ==========================================
 # Har slot number (0-53) aur material aap apni marzi se change kar sakte hain.
 # Change karne ke baad /teamgui reload run karein.
@@ -35,8 +35,6 @@ gui:
     material: GRAY_STAINED_GLASS_PANE
     name: " "
 
-  # Main Menu (54-slot Double Chest)
-  # Row 1 (0-8), Left (9,18,27,36), Right (17,26,35,44), Row 6 (45-53) are kept clean.
   main-items:
     team_info:
       slot: 11
@@ -79,6 +77,7 @@ gui:
       name: "&5&lEnder Chest"
       lore:
         - "&7Open your shared Team Ender Chest."
+        - "&7Press ESC/E to return to Main Menu."
         - ""
         - "&eClick to open!"
     allies:
@@ -108,8 +107,7 @@ gui:
         - "&eClick to view!"
     team_chat:
       slot: 23
-      material: LIME_DYE
-      off-material: GRAY_DYE
+      material: BELL
       name: "&2&lTeam Chat"
       lore:
         - "&7Toggle private team chat ON/OFF."
@@ -126,7 +124,7 @@ gui:
         - "&eClick to open!"
     leave_team:
       slot: 40
-      material: REDSTONE_BLOCK
+      material: BEDROCK
       name: "&c&lLeave Team"
       lore:
         - "&7Leave your current team."

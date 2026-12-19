@@ -1,6 +1,5 @@
 package com.teamgui.gui;
 
-import com.booksaw.betterTeams.PlayerRank;
 import com.booksaw.betterTeams.Team;
 import com.booksaw.betterTeams.TeamPlayer;
 import com.teamgui.BetterTeamsGUI;
@@ -12,28 +11,91 @@ import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class GuiManager implements Listener {
 
     private final BetterTeamsGUI plugin;
     private final Map<UUID, String> confirmAction = new HashMap<>();
+    private final Set<UUID> returnFromEchest = new HashSet<>();
+
+    private static final Pattern HEX_TAG_PATTERN = Pattern.compile("<(#[a-fA-F0-9]{6})>");
+    private static final Map<String, String> MINI_TAGS = new LinkedHashMap<>();
+
+    static {
+        MINI_TAGS.put("<black>", "&0");
+        MINI_TAGS.put("<dark_blue>", "&1");
+        MINI_TAGS.put("<dark_green>", "&2");
+        MINI_TAGS.put("<dark_aqua>", "&3");
+        MINI_TAGS.put("<dark_red>", "&4");
+        MINI_TAGS.put("<dark_purple>", "&5");
+        MINI_TAGS.put("<gold>", "&6");
+        MINI_TAGS.put("<gray>", "&7");
+        MINI_TAGS.put("<grey>", "&7");
+        MINI_TAGS.put("<dark_gray>", "&8");
+        MINI_TAGS.put("<dark_grey>", "&8");
+        MINI_TAGS.put("<blue>", "&9");
+        MINI_TAGS.put("<green>", "&a");
+        MINI_TAGS.put("<aqua>", "&b");
+        MINI_TAGS.put("<red>", "&c");
+        MINI_TAGS.put("<light_purple>", "&d");
+        MINI_TAGS.put("<yellow>", "&e");
+        MINI_TAGS.put("<white>", "&f");
+        MINI_TAGS.put("<bold>", "&l");
+        MINI_TAGS.put("<b>", "&l");
+        MINI_TAGS.put("<italic>", "&o");
+        MINI_TAGS.put("<i>", "&o");
+        MINI_TAGS.put("<underlined>", "&n");
+        MINI_TAGS.put("<u>", "&n");
+        MINI_TAGS.put("<strikethrough>", "&m");
+        MINI_TAGS.put("<st>", "&m");
+        MINI_TAGS.put("<obfuscated>", "&k");
+        MINI_TAGS.put("<reset>", "&r");
+    }
 
     public GuiManager(BetterTeamsGUI plugin) {
         this.plugin = plugin;
     }
 
     public String color(String s) {
-        return ChatColor.translateAlternateColorCodes('&', s == null ? "" : s);
+        if (s == null) return "";
+        String result = s;
+
+        // Convert MiniMessage named tags (e.g., <yellow>SOG</yellow>)
+        for (Map.Entry<String, String> entry : MINI_TAGS.entrySet()) {
+            result = result.replaceAll("(?i)" + Pattern.quote(entry.getKey()), entry.getValue());
+        }
+        // Remove closing tags like </yellow>, </red>, etc. and reset color
+        result = result.replaceAll("(?i)</[a-z_#0-9]+>", "&r");
+
+        // Convert MiniMessage hex tags like <#FFAA00>
+        Matcher matcher = HEX_TAG_PATTERN.matcher(result);
+        StringBuffer sb = new StringBuffer();
+        while (matcher.find()) {
+            String hex = matcher.group(1);
+            try {
+                matcher.appendReplacement(sb, net.md_5.bungee.api.ChatColor.of(hex).toString());
+            } catch (Exception e) {
+                matcher.appendReplacement(sb, "");
+            }
+        }
+        matcher.appendTail(sb);
+
+        return ChatColor.translateAlternateColorCodes('&', sb.toString());
     }
 
     private void playSound(Player p, String key) {
@@ -44,6 +106,10 @@ public class GuiManager implements Listener {
     }
 
     private ItemStack createItem(Material mat, String name, List<String> lore) {
+        return createItem(mat, name, lore, false);
+    }
+
+    private ItemStack createItem(Material mat, String name, List<String> lore, boolean enchanted) {
         ItemStack item = new ItemStack(mat == null ? Material.STONE : mat);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
@@ -52,6 +118,10 @@ public class GuiManager implements Listener {
                 List<String> colored = new ArrayList<>();
                 for (String line : lore) colored.add(color(line));
                 meta.setLore(colored);
+            }
+            if (enchanted) {
+                meta.addEnchant(Enchantment.MENDING, 1, true);
+                meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
             }
             item.setItemMeta(meta);
         }
@@ -150,13 +220,13 @@ public class GuiManager implements Listener {
         fillBorder(inv);
 
         Map<Integer, Object[]> colors = new LinkedHashMap<>();
-        colors.put(10, new Object[]{Material.RED_WOOL, "&cRed", "c"});
-        colors.put(11, new Object[]{Material.ORANGE_WOOL, "&6Gold", "6"});
-        colors.put(12, new Object[]{Material.YELLOW_WOOL, "&eYellow", "e"});
-        colors.put(13, new Object[]{Material.LIME_WOOL, "&aGreen", "a"});
-        colors.put(14, new Object[]{Material.LIGHT_BLUE_WOOL, "&bAqua", "b"});
-        colors.put(15, new Object[]{Material.BLUE_WOOL, "&9Blue", "9"});
-        colors.put(16, new Object[]{Material.PURPLE_WOOL, "&5Purple", "5"});
+        colors.put(10, new Object[]{Material.RED_WOOL, "&cRed"});
+        colors.put(11, new Object[]{Material.ORANGE_WOOL, "&6Gold"});
+        colors.put(12, new Object[]{Material.YELLOW_WOOL, "&eYellow"});
+        colors.put(13, new Object[]{Material.LIME_WOOL, "&aGreen"});
+        colors.put(14, new Object[]{Material.LIGHT_BLUE_WOOL, "&bAqua"});
+        colors.put(15, new Object[]{Material.BLUE_WOOL, "&9Blue"});
+        colors.put(16, new Object[]{Material.PURPLE_WOOL, "&5Purple"});
 
         for (Map.Entry<Integer, Object[]> entry : colors.entrySet()) {
             inv.setItem(entry.getKey(), createItem((Material) entry.getValue()[0], (String) entry.getValue()[1], Collections.singletonList("&7Click to set team color.")));
@@ -176,23 +246,24 @@ public class GuiManager implements Listener {
         Economy econ = plugin.getEconomy();
         String playerBal = econ != null ? MoneyFormatter.formatShort(econ.getBalance(player)) : "N/A";
 
-        inv.setItem(13, createItem(Material.GOLD_INGOT, "&6&lBank Balance", Arrays.asList(
+        // Amethyst Shard for Team Balance
+        inv.setItem(13, createItem(Material.AMETHYST_SHARD, "&d&lBank Balance", Arrays.asList(
                 "&7Team Balance: &6$" + MoneyFormatter.formatShort(team.getMoney()),
                 "&7Your Balance: &a$" + playerBal
-        )));
+        ), true));
 
-        // Deposit Row
-        inv.setItem(20, createItem(Material.LIME_CONCRETE, "&a&lDeposit $1K", Collections.singletonList("&7Click to deposit $1,000")));
-        inv.setItem(21, createItem(Material.LIME_CONCRETE, "&a&lDeposit $10K", Collections.singletonList("&7Click to deposit $10,000")));
-        inv.setItem(22, createItem(Material.LIME_CONCRETE, "&a&lDeposit $100K", Collections.singletonList("&7Click to deposit $100,000")));
-        inv.setItem(23, createItem(Material.LIME_CONCRETE, "&a&lDeposit $1M", Collections.singletonList("&7Click to deposit $1,000,000")));
+        // Deposit Row (Enchanted Paper)
+        inv.setItem(20, createItem(Material.PAPER, "&a&lDeposit $1K", Collections.singletonList("&7Click to deposit $1,000"), true));
+        inv.setItem(21, createItem(Material.PAPER, "&a&lDeposit $10K", Collections.singletonList("&7Click to deposit $10,000"), true));
+        inv.setItem(22, createItem(Material.PAPER, "&a&lDeposit $100K", Collections.singletonList("&7Click to deposit $100,000"), true));
+        inv.setItem(23, createItem(Material.PAPER, "&a&lDeposit $1M", Collections.singletonList("&7Click to deposit $1,000,000"), true));
         inv.setItem(24, createItem(Material.ANVIL, "&a&lCustom Deposit", Collections.singletonList("&7Type any amount (e.g. 500k, 10m)")));
 
-        // Withdraw Row
-        inv.setItem(29, createItem(Material.RED_CONCRETE, "&c&lWithdraw $1K", Collections.singletonList("&7Click to withdraw $1,000")));
-        inv.setItem(30, createItem(Material.RED_CONCRETE, "&c&lWithdraw $10K", Collections.singletonList("&7Click to withdraw $10,000")));
-        inv.setItem(31, createItem(Material.RED_CONCRETE, "&c&lWithdraw $100K", Collections.singletonList("&7Click to withdraw $100,000")));
-        inv.setItem(32, createItem(Material.RED_CONCRETE, "&c&lWithdraw $1M", Collections.singletonList("&7Click to withdraw $1,000,000")));
+        // Withdraw Row (Enchanted Paper)
+        inv.setItem(29, createItem(Material.PAPER, "&c&lWithdraw $1K", Collections.singletonList("&7Click to withdraw $1,000"), true));
+        inv.setItem(30, createItem(Material.PAPER, "&c&lWithdraw $10K", Collections.singletonList("&7Click to withdraw $10,000"), true));
+        inv.setItem(31, createItem(Material.PAPER, "&c&lWithdraw $100K", Collections.singletonList("&7Click to withdraw $100,000"), true));
+        inv.setItem(32, createItem(Material.PAPER, "&c&lWithdraw $1M", Collections.singletonList("&7Click to withdraw $1,000,000"), true));
         inv.setItem(33, createItem(Material.ANVIL, "&c&lCustom Withdraw", Collections.singletonList("&7Type any amount (e.g. 500k, 10m)")));
 
         inv.setItem(48, createItem(Material.ARROW, "&e&lBack", Collections.singletonList("&7Return to Main Menu")));
@@ -321,6 +392,29 @@ public class GuiManager implements Listener {
         openBankMenu(player, team);
     }
 
+    // ==================== ENDER CHEST AUTO-BACK HANDLER ====================
+    @EventHandler
+    public void onInventoryClose(InventoryCloseEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) return;
+        UUID uuid = player.getUniqueId();
+        if (returnFromEchest.contains(uuid)) {
+            String title = event.getView().getTitle();
+            String mainTitle = color(plugin.getConfig().getString("gui.main-title", "&8Team Management"));
+            // Ignore the close event of the Main Menu itself when transitioning to Ender Chest
+            if (title.equals(mainTitle)) return;
+
+            returnFromEchest.remove(uuid);
+            Team team = Team.getTeam(player);
+            if (team != null) {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (player.isOnline()) {
+                        openMainMenu(player, team);
+                    }
+                }, 1L);
+            }
+        }
+    }
+
     // ==================== CLICK HANDLER ====================
     @EventHandler
     public void onClick(InventoryClickEvent event) {
@@ -390,6 +484,7 @@ public class GuiManager implements Listener {
                 if (event.isRightClick()) player.performCommand("team sethome");
                 else player.performCommand("team home");
             } else if (slot == sec.getInt("ender_chest.slot")) {
+                returnFromEchest.add(player.getUniqueId());
                 player.closeInventory();
                 player.performCommand("team echest");
             } else if (slot == sec.getInt("allies.slot")) {
@@ -418,9 +513,9 @@ public class GuiManager implements Listener {
             if (slot == 11) {
                 openColorMenu(player);
             } else if (slot == 12) {
-                openAnvil(player, "New Team Name", team.getName(), name -> player.performCommand("team name " + name));
+                openAnvil(player, "New Team Name", ChatColor.stripColor(color(team.getName())), name -> player.performCommand("team name " + name));
             } else if (slot == 13) {
-                openAnvil(player, "New Team Tag", team.getTag(), tag -> player.performCommand("team tag " + tag));
+                openAnvil(player, "New Team Tag", ChatColor.stripColor(color(team.getTag())), tag -> player.performCommand("team tag " + tag));
             } else if (slot == 14) {
                 openAnvil(player, "Team Description", "Best team!", desc -> player.performCommand("team description " + desc));
             } else if (slot == 15) {
@@ -444,7 +539,7 @@ public class GuiManager implements Listener {
             );
             if (colorCodes.containsKey(slot)) {
                 player.performCommand("team color " + colorCodes.get(slot));
-                openOptionsMenu(player, team);
+                Bukkit.getScheduler().runTaskLater(plugin, () -> openOptionsMenu(player, team), 2L);
             }
             return;
         }

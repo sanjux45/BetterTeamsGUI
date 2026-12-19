@@ -30,7 +30,7 @@ public class BetterTeamsGUI extends JavaPlugin {
             getLogger().info("Hooked into PlaceholderAPI! Use %teamgui_balance_short% for clean balance.");
         }
 
-        getLogger().info("BetterTeamsGUI enabled successfully!");
+        getLogger().info("BetterTeamsGUI v1.1.0 enabled successfully!");
     }
 
     private void setupEconomy() {
